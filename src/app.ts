@@ -31,7 +31,7 @@ export function createApp(): Express {
 
   app.use(correlationIdMiddleware);
 
-  app.use('/health', healthRoutes);
+  app.use('/api/health', healthRoutes);
   app.use('/ready', healthRoutes);
   app.use('/metrics', healthRoutes);
 
@@ -45,7 +45,7 @@ export function createApp(): Express {
       environment: config.NODE_ENV,
       timestamp: new Date().toISOString(),
       endpoints: {
-        health: '/health',
+        health: '/api/health/status',
         ready: '/ready',
         metrics: '/metrics',
         notifications: '/api/v1/notifications',

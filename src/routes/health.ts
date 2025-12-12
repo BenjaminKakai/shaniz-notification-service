@@ -6,7 +6,7 @@ import { logger } from '../config/logger';
 
 const router = Router();
 
-router.get('/health', async (_req: Request, res: Response): Promise<void> => {
+router.get('/status', async (_req: Request, res: Response): Promise<void> => {
   res.status(200).json({
     status: 'healthy',
     timestamp: new Date().toISOString(),

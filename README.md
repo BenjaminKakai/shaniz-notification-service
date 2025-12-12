@@ -150,11 +150,11 @@ docker run -p 4011:4011 --env-file .env wasaa-notification-service
 
 ### Health & Diagnostics
 
-#### GET /health
+#### GET /api/health/status
 Basic health check endpoint.
 
 ```bash
-curl http://localhost:4011/health
+curl http://localhost:4011/api/health/status
 ```
 
 Response:
@@ -381,7 +381,7 @@ All API endpoints require:
 - Custom business metrics
 
 ### Health Checks
-- `/health` - Basic liveness probe
+- `/api/health/status` - Basic liveness probe
 - `/ready` - Readiness probe with dependency checks
 - `/metrics` - System metrics
 
