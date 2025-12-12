@@ -1,0 +1,332 @@
+// Prisma schema for Wasaa Notification Service
+
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "linux-musl-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// Notification Types Enum
+enum NotificationType {
+  WALLET_CREDIT
+  WALLET_DEBIT
+  LIVE_STREAM_START
+  LIVE_STREAM_END
+  NEW_FOLLOWER
+  NEW_COMMENT
+  NEW_LIKE
+  CONTENT_APPROVED
+  CONTENT_REJECTED
+  MODERATION_ACTION
+  SYSTEM_ALERT
+  CUSTOM
+}
+
+// Notification Priority Levels
+enum NotificationPriority {
+  LOW
+  NORMAL
+  HIGH
+  CRITICAL
+}
+
+// Notification Status
+enum NotificationStatus {
+  PENDING
+  PROCESSING
+  PARTIALLY_DELIVERED
+  DELIVERED
+  FAILED
+  SUPPRESSED
+}
+
+// Channel Types
+enum ChannelType {
+  SMS
+  EMAIL
+  PUSH
+  IN_APP
+  WEBHOOK
+}
+
+// Delivery Status
+enum DeliveryStatus {
+  PENDING
+  SENT
+  DELIVERED
+  FAILED
+  BOUNCED
+  SUPPRESSED
+}
+
+// User Preference Model
+model UserPreference {
+  id        String   @id @default(uuid())
+  userId    String   @unique
+
+  // Channel Preferences
+  smsEnabled     Boolean @default(true)
+  emailEnabled   Boolean @default(true)
+  pushEnabled    Boolean @default(true)
+  inAppEnabled   Boolean @default(true)
+  webhookEnabled Boolean @default(false)
+
+  // Quiet Hours
+  quietHoursEnabled Boolean   @default(false)
+  quietHoursStart   String?   // Format: "HH:mm"
+  quietHoursEnd     String?   // Format: "HH:mm"
+  quietHoursTimezone String?  @default("UTC")
+
+  // Frequency Limits
+  maxNotificationsPerHour Int @default(100)
+  maxNotificationsPerDay  Int @default(500)
+
+  // Type-specific preferences (JSON)
+  typePreferences Json? // e.g., { "WALLET_CREDIT": { "sms": true, "email": false } }
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+  @@map("user_preferences")
+}
+
+// Notification Model
+model Notification {
+  id               String               @id @default(uuid())
+  notificationId   String               @unique
+  eventId          String?
+  idempotencyKey   String               @unique
+
+  // Core fields
+  type             NotificationType
+  priority         NotificationPriority @default(NORMAL)
+  status           NotificationStatus   @default(PENDING)
+
+  // Target
+  userId           String?
+  targetAudience   Json?                // For bulk notifications
+
+  // Content
+  templateId       String?
+  payload          Json                 // Template variables and data
+  metadata         Json?                // Additional context
+
+  // Delivery tracking
+  channels         ChannelType[]
+  deliveryRecords  ChannelDeliveryRecord[]
+
+  // Timing
+  scheduledAt      DateTime?
+  processedAt      DateTime?
+  completedAt      DateTime?
+
+  // Retry tracking
+  retryCount       Int                  @default(0)
+  lastRetryAt      DateTime?
+
+  // Timestamps
+  createdAt        DateTime             @default(now())
+  updatedAt        DateTime             @updatedAt
+
+  // Relations
+  template         Template?            @relation(fields: [templateId], references: [id])
+  auditLogs        AuditLog[]
+
+  @@index([notificationId])
+  @@index([userId])
+  @@index([status])
+  @@index([type])
+  @@index([createdAt])
+  @@index([idempotencyKey])
+  @@map("notifications")
+}
+
+// Channel Delivery Record
+model ChannelDeliveryRecord {
+  id                String          @id @default(uuid())
+  notificationId    String
+  channel           ChannelType
+  status            DeliveryStatus  @default(PENDING)
+
+  // Provider details
+  provider          String?
+  providerMessageId String?
+  providerResponse  Json?
+
+  // Attempt tracking
+  attemptCount      Int             @default(0)
+  lastAttemptAt     DateTime?
+
+  // Failure tracking
+  failureReason     String?
+  errorCode         String?
+  errorDetails      Json?
+
+  // Timestamps
+  sentAt            DateTime?
+  deliveredAt       DateTime?
+  failedAt          DateTime?
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+
+  // Relations
+  notification      Notification    @relation(fields: [notificationId], references: [id], onDelete: Cascade)
+
+  @@index([notificationId])
+  @@index([channel])
+  @@index([status])
+  @@index([provider])
+  @@map("channel_delivery_records")
+}
+
+// Template Model
+model Template {
+  id              String           @id @default(uuid())
+  name            String
+  type            NotificationType
+  version         Int              @default(1)
+
+  // Channel-specific templates
+  smsTemplate     String?          @db.Text
+  emailSubject    String?
+  emailTemplate   String?          @db.Text
+  pushTitle       String?
+  pushBody        String?          @db.Text
+  inAppTitle      String?
+  inAppBody       String?          @db.Text
+  webhookPayload  Json?
+
+  // Localization
+  language        String           @default("en")
+
+  // Variables
+  variables       Json?            // List of required variables
+
+  // Status
+  isActive        Boolean          @default(true)
+
+  // Timestamps
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+
+  // Relations
+  notifications   Notification[]
+
+  @@unique([name, type, version, language])
+  @@index([type])
+  @@index([isActive])
+  @@map("templates")
+}
+
+// Audit Log Model
+model AuditLog {
+  id              String    @id @default(uuid())
+  notificationId  String?
+
+  // Event details
+  action          String
+  actor           String?
+  actorType       String?   // SYSTEM, SERVICE, USER
+
+  // Context
+  details         Json?
+  metadata        Json?
+
+  // Request tracking
+  correlationId   String?
+  sourceIp        String?
+  userAgent       String?
+
+  // Timestamps
+  timestamp       DateTime  @default(now())
+
+  // Relations
+  notification    Notification? @relation(fields: [notificationId], references: [id], onDelete: SetNull)
+
+  @@index([notificationId])
+  @@index([action])
+  @@index([timestamp])
+  @@index([correlationId])
+  @@map("audit_logs")
+}
+
+// Idempotency Record Model
+model IdempotencyRecord {
+  id              String    @id @default(uuid())
+  idempotencyKey  String    @unique
+
+  // Request fingerprint
+  requestHash     String
+
+  // Response cache
+  response        Json?
+  statusCode      Int?
+
+  // Metadata
+  createdAt       DateTime  @default(now())
+  expiresAt       DateTime
+
+  @@index([idempotencyKey])
+  @@index([expiresAt])
+  @@map("idempotency_records")
+}
+
+// Provider Configuration (for managing provider settings)
+model ProviderConfig {
+  id              String      @id @default(uuid())
+  channel         ChannelType @unique
+  provider        String
+
+  // Configuration
+  config          Json        // Provider-specific configuration
+  credentials     Json?       // Encrypted provider credentials
+
+  // Status
+  isEnabled       Boolean     @default(true)
+
+  // Circuit breaker state
+  failureCount    Int         @default(0)
+  lastFailureAt   DateTime?
+  circuitOpen     Boolean     @default(false)
+  circuitOpenUntil DateTime?
+
+  // Timestamps
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+
+  @@index([channel])
+  @@index([isEnabled])
+  @@map("provider_configs")
+}
+
+// Retry Queue (for managing scheduled retries)
+model RetryQueue {
+  id              String      @id @default(uuid())
+  notificationId  String
+  channel         ChannelType
+
+  // Retry details
+  attemptNumber   Int
+  scheduledFor    DateTime
+  priority        NotificationPriority @default(NORMAL)
+
+  // Payload
+  payload         Json
+
+  // Status
+  status          String      @default("PENDING") // PENDING, PROCESSING, COMPLETED, FAILED
+
+  // Timestamps
+  createdAt       DateTime    @default(now())
+  processedAt     DateTime?
+
+  @@index([scheduledFor])
+  @@index([status])
+  @@index([notificationId])
+  @@map("retry_queue")
+}

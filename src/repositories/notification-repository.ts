@@ -1,0 +1,212 @@
+import { prisma } from '../config/database';
+import {
+  Notification,
+  NotificationType,
+  NotificationStatus,
+  Prisma,
+} from '@prisma/client';
+import { logger } from '../config/logger';
+
+export class NotificationRepository {
+  async create(data: Prisma.NotificationCreateInput): Promise<Notification> {
+    try {
+      return await prisma.notification.create({
+        data,
+        include: {
+          deliveryRecords: true,
+          template: true,
+        },
+      });
+    } catch (error) {
+      logger.error('Failed to create notification', {
+        error: error instanceof Error ? error.message : 'Unknown error',
+      });
+      throw error;
+    }
+  }
+
+  async findById(id: string): Promise<Notification | null> {
+    try {
+      return await prisma.notification.findUnique({
+        where: { id },
+        include: {
+          deliveryRecords: true,
+          template: true,
+          auditLogs: {
+            orderBy: { timestamp: 'desc' },
+            take: 10,
+          },
+        },
+      });
+    } catch (error) {
+      logger.error('Failed to find notification by ID', {
+        id,
+        error: error instanceof Error ? error.message : 'Unknown error',
+      });
+      throw error;
+    }
+  }
+
+  async findByNotificationId(notificationId: string): Promise<Notification | null> {
+    try {
+      return await prisma.notification.findUnique({
+        where: { notificationId },
+        include: {
+          deliveryRecords: true,
+          template: true,
+        },
+      });
+    } catch (error) {
+      logger.error('Failed to find notification by notificationId', {
+        notificationId,
+        error: error instanceof Error ? error.message : 'Unknown error',
+      });
+      throw error;
+    }
+  }
+
+  async findByIdempotencyKey(idempotencyKey: string): Promise<Notification | null> {
+    try {
+      return await prisma.notification.findUnique({
+        where: { idempotencyKey },
+      });
+    } catch (error) {
+      logger.error('Failed to find notification by idempotency key', {
+        idempotencyKey,
+        error: error instanceof Error ? error.message : 'Unknown error',
+      });
+      throw error;
+    }
+  }
+
+  async findByUserId(
+    userId: string,
+    options: {
+      limit?: number;
+      offset?: number;
+      status?: NotificationStatus;
+      type?: NotificationType;
+    } = {}
+  ): Promise<{ notifications: Notification[]; total: number }> {
+    const { limit = 20, offset = 0, status, type } = options;
+
+    try {
+      const where: Prisma.NotificationWhereInput = {
+        userId,
+        ...(status && { status }),
+        ...(type && { type }),
+      };
+
+      const [notifications, total] = await Promise.all([
+        prisma.notification.findMany({
+          where,
+          include: {
+            deliveryRecords: true,
+          },
+          orderBy: { createdAt: 'desc' },
+          take: limit,
+          skip: offset,
+        }),
+        prisma.notification.count({ where }),
+      ]);
+
+      return { notifications, total };
+    } catch (error) {
+      logger.error('Failed to find notifications by userId', {
+        userId,
+        error: error instanceof Error ? error.message : 'Unknown error',
+      });
+      throw error;
+    }
+  }
+
+  async updateStatus(id: string, status: NotificationStatus): Promise<Notification> {
+    try {
+      return await prisma.notification.update({
+        where: { id },
+        data: {
+          status,
+          ...(status === NotificationStatus.DELIVERED && { completedAt: new Date() }),
+          ...(status === NotificationStatus.FAILED && { completedAt: new Date() }),
+        },
+      });
+    } catch (error) {
+      logger.error('Failed to update notification status', {
+        id,
+        status,
+        error: error instanceof Error ? error.message : 'Unknown error',
+      });
+      throw error;
+    }
+  }
+
+  async incrementRetryCount(id: string): Promise<Notification> {
+    try {
+      return await prisma.notification.update({
+        where: { id },
+        data: {
+          retryCount: { increment: 1 },
+          lastRetryAt: new Date(),
+        },
+      });
+    } catch (error) {
+      logger.error('Failed to increment retry count', {
+        id,
+        error: error instanceof Error ? error.message : 'Unknown error',
+      });
+      throw error;
+    }
+  }
+
+  async markAsProcessed(id: string): Promise<Notification> {
+    try {
+      return await prisma.notification.update({
+        where: { id },
+        data: {
+          status: NotificationStatus.PROCESSING,
+          processedAt: new Date(),
+        },
+      });
+    } catch (error) {
+      logger.error('Failed to mark notification as processed', {
+        id,
+        error: error instanceof Error ? error.message : 'Unknown error',
+      });
+      throw error;
+    }
+  }
+
+  async findPendingNotifications(limit: number = 100): Promise<Notification[]> {
+    try {
+      return await prisma.notification.findMany({
+        where: {
+          status: NotificationStatus.PENDING,
+          OR: [{ scheduledAt: null }, { scheduledAt: { lte: new Date() } }],
+        },
+        orderBy: [{ priority: 'desc' }, { createdAt: 'asc' }],
+        take: limit,
+      });
+    } catch (error) {
+      logger.error('Failed to find pending notifications', {
+        error: error instanceof Error ? error.message : 'Unknown error',
+      });
+      throw error;
+    }
+  }
+
+  async delete(id: string): Promise<void> {
+    try {
+      await prisma.notification.delete({
+        where: { id },
+      });
+    } catch (error) {
+      logger.error('Failed to delete notification', {
+        id,
+        error: error instanceof Error ? error.message : 'Unknown error',
+      });
+      throw error;
+    }
+  }
+}
+
+export const notificationRepository = new NotificationRepository();
