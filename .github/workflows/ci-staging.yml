@@ -1,0 +1,222 @@
+name: CI - Staging
+
+on:
+  push:
+    branches:
+      - staging
+  pull_request:
+    branches:
+      - staging
+
+permissions:
+  contents: write
+
+env:
+  ENV: staging
+  ECR_REGISTRY: ${{ secrets.AWS_ACCOUNT_ID }}.dkr.ecr.${{ secrets.AWS_REGION }}.amazonaws.com
+  REPO_NAME: wasaa-notification-service
+  NODE_ENV: staging
+
+jobs:
+  build-test-analyze:
+    runs-on: ubuntu-latest
+    environment:
+      name: staging
+    strategy:
+      matrix:
+        node-version: [18.x, 20.x]
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+
+      - name: Cache node modules
+        uses: actions/cache@v4
+        with:
+          path: ~/.npm
+          key: ${{ runner.os }}-node-${{ hashFiles('**/package-lock.json') }}
+
+      - name: Install dependencies (with fallback)
+        run: |
+          if [ -f package-lock.json ]; then
+            echo "Found package-lock.json, running npm ci..."
+            npm ci
+          else
+            echo "No package-lock.json found. Running npm install with --legacy-peer-deps to resolve conflicts..."
+            npm install --legacy-peer-deps
+          fi
+
+      - name: Check available scripts
+        run: |
+          echo "Available npm scripts:"
+          npm run --silent
+          echo "Package.json scripts section:"
+          cat package.json | grep -A 20 '"scripts"'
+
+      - name: Lint code
+        run: |
+          if npm run --silent | grep -q "lint"; then
+            npm run lint
+          else
+            echo "Lint script not found, skipping..."
+          fi
+
+      - name: Run tests
+        run: |
+          if npm run --silent | grep -q "test:unit"; then
+            npm run test:unit
+          elif npm run --silent | grep -q "test"; then
+            npm run test
+          else
+            echo "No test scripts found, skipping..."
+          fi
+
+      - name: Run integration tests
+        run: |
+          if npm run --silent | grep -q "test:integration"; then
+            npm run test:integration
+          else
+            echo "Integration test script not found, skipping..."
+          fi
+
+      - name: Run end-to-end tests
+        run: |
+          if npm run --silent | grep -q "test:e2e"; then
+            npm run test:e2e
+          else
+            echo "E2E test script not found, skipping..."
+          fi
+
+      - name: Code coverage report
+        run: |
+          if npm run --silent | grep -q "test:coverage"; then
+            npm run test:coverage
+          elif npm run --silent | grep -q "coverage"; then
+            npm run coverage
+          else
+            echo "Coverage script not found, skipping..."
+          fi
+
+      - name: Upload coverage to Codecov
+        uses: codecov/codecov-action@v4
+        if: hashFiles('coverage/lcov.info') != ''
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          fail_ci_if_error: false
+
+      - name: Audit for outdated dependencies
+        run: npm outdated || true
+
+      - name: Upload test artifacts
+        uses: actions/upload-artifact@v4
+        if: always() && hashFiles('coverage/**') != ''
+        with:
+          name: test-results-${{ matrix.node-version }}
+          path: coverage/
+
+  build-and-push:
+    needs: build-test-analyze
+    runs-on: ubuntu-latest
+    outputs:
+      version_tag: ${{ steps.set-version.outputs.version_tag }}
+    environment:
+      name: staging
+    permissions:
+      id-token: write 
+      contents: read 
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Configure AWS credentials via OIDC
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: ${{ secrets.AWS_REGION }}
+
+      - name: Login to Amazon ECR
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Extract version details
+        id: set-version
+        run: |
+          BRANCH_NAME=${GITHUB_REF##*/}
+          SHORT_SHA=$(git rev-parse --short HEAD)
+          VERSION_TAG="${BRANCH_NAME}-$(date +%Y%m%d%H%M)-${SHORT_SHA}"
+      
+          echo "BRANCH_NAME=$BRANCH_NAME" >> $GITHUB_ENV
+          echo "SHORT_SHA=$SHORT_SHA" >> $GITHUB_ENV
+          echo "VERSION_TAG=$VERSION_TAG" >> $GITHUB_ENV
+      
+          echo "version_tag=$VERSION_TAG" >> $GITHUB_OUTPUT
+
+      - name: Ensure ECR repository exists
+        run: |
+          echo "Checking if ECR repo $REPO_NAME exists..."
+
+          if ! aws ecr describe-repositories --repository-names "$REPO_NAME" --region ${{ secrets.AWS_REGION }} 2>/dev/null; then
+            echo "ECR repo $REPO_NAME not found. Creating..."
+            aws ecr create-repository \
+              --repository-name "$REPO_NAME" \
+              --image-scanning-configuration scanOnPush=true \
+              --region ${{ secrets.AWS_REGION }}
+          else
+            echo "ECR repo $REPO_NAME already exists."
+          fi
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build Docker image
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: ./Dockerfile
+          push: false
+          load: true
+          tags: |
+            ${{ env.ECR_REGISTRY }}/${{ env.REPO_NAME }}:${{ steps.set-version.outputs.version_tag }}
+            ${{ env.ECR_REGISTRY }}/${{ env.REPO_NAME }}:latest-staging
+
+      - name: Push Docker image to ECR
+        run: |
+          docker push $ECR_REGISTRY/$REPO_NAME:${VERSION_TAG}
+          docker push $ECR_REGISTRY/$REPO_NAME:latest-${BRANCH_NAME}
+    
+  verify-secrets:
+    needs: build-and-push
+    runs-on: ubuntu-latest
+    steps:
+      - name: Print all environment vars
+        run: env | sort
+      - name: Debug secrets availability
+        env:
+          HELM_CHARTS_PAT: ${{ secrets.HELM_CHARTS_PAT }}
+        run: |
+          echo "=== Secret Debug ==="
+          if [ -z "$HELM_CHARTS_PAT" ]; then
+            echo "ERROR: HELM_CHARTS_PAT secret is not set in repository"
+            echo "Please ensure the secret is configured in your repository settings"
+            exit 1
+          else
+            echo "✅ HELM_CHARTS_PAT secret is available"
+            echo "Secret length: ${#HELM_CHARTS_PAT}"
+          fi
+
+  update-helm-values:
+    needs: [build-and-push, verify-secrets]
+    uses: web-masters-ke/wasaa-ci-shared-workflows/.github/workflows/update-helm-values.yaml@main
+    with:
+      helm_repo: web-masters-ke/wasaa-chat-helm-charts
+      chart_path: wasaa-notification-service
+      version_tag: ${{ needs.build-and-push.outputs.version_tag }}
+    secrets:
+      HELM_TOKEN: ${{ secrets.HELM_CHARTS_PAT }}
+
+      
