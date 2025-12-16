@@ -9,6 +9,7 @@ import { correlationIdMiddleware } from './middleware/correlation-id';
 import { errorHandler, notFoundHandler } from './middleware/error-handler';
 import healthRoutes from './routes/health';
 import notificationRoutes from './routes/notification-routes';
+import broadcastRoutes from './routes/broadcast.routes';
 
 export function createApp(): Express {
   const app = express();
@@ -36,6 +37,7 @@ export function createApp(): Express {
   app.use('/metrics', healthRoutes);
 
   app.use('/api/v1/notifications', notificationRoutes);
+  app.use('/api/v1/broadcasts', broadcastRoutes);
 
   app.get('/', (_req, res) => {
     res.json({
@@ -49,6 +51,7 @@ export function createApp(): Express {
         ready: '/ready',
         metrics: '/metrics',
         notifications: '/api/v1/notifications',
+        broadcasts: '/api/v1/broadcasts',
       },
     });
   });
