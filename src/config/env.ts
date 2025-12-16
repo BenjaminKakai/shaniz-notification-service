@@ -76,6 +76,11 @@ const envSchema = z.object({
   PUSH_PROVIDER_API_KEY: z.string().optional(),
   PUSH_PROVIDER_SERVER_KEY: z.string().optional(),
 
+  // Encryption
+  ENCRYPTION_KEY_V1: z.string().optional(),
+  ENCRYPTION_KEY_V2: z.string().optional(),
+  ACTIVE_KEY_VERSION: z.string().default('v1'),
+
   // Observability
   LOG_LEVEL: z.enum(['error', 'warn', 'info', 'debug', 'verbose']).default('info'),
   LOG_FORMAT: z.enum(['json', 'simple']).default('json'),
