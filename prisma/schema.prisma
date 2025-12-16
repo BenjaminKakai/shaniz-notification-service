@@ -88,6 +88,10 @@ model UserPreference {
   // Type-specific preferences (JSON)
   typePreferences Json? // e.g., { "WALLET_CREDIT": { "sms": true, "email": false } }
 
+  // User settings
+  language  String  @default("en")
+  optInFlag Boolean @default(true)
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
