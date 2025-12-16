@@ -45,6 +45,9 @@ const envSchema = z.object({
   // User Service
   USER_SERVICE_URL: z.string().url(),
 
+  // WebSocket
+  WHITELISTED_DOMAINS: z.string().optional(),
+
   // Rate Limiting
   RATE_LIMIT_WINDOW_MS: z.string().transform(Number).default('60000'),
   RATE_LIMIT_MAX_REQUESTS: z.string().transform(Number).default('100'),

@@ -120,6 +120,9 @@ model Notification {
   channels         ChannelType[]
   deliveryRecords  ChannelDeliveryRecord[]
 
+  // Read status
+  readReceipt      Boolean              @default(false)
+
   // Timing
   scheduledAt      DateTime?
   processedAt      DateTime?

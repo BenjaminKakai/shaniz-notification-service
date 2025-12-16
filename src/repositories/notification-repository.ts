@@ -207,6 +207,97 @@ export class NotificationRepository {
       throw error;
     }
   }
+
+  async markAsRead(id: string): Promise<Notification> {
+    try {
+      return await prisma.notification.update({
+        where: { id },
+        data: { readReceipt: true },
+      });
+    } catch (error) {
+      logger.error('Failed to mark notification as read', {
+        id,
+        error: error instanceof Error ? error.message : 'Unknown error',
+      });
+      throw error;
+    }
+  }
+
+  async markAllAsRead(userId: string): Promise<number> {
+    try {
+      const result = await prisma.notification.updateMany({
+        where: {
+          userId,
+          readReceipt: false,
+        },
+        data: { readReceipt: true },
+      });
+      return result.count;
+    } catch (error) {
+      logger.error('Failed to mark all notifications as read', {
+        userId,
+        error: error instanceof Error ? error.message : 'Unknown error',
+      });
+      throw error;
+    }
+  }
+
+  async getUnreadCount(userId: string): Promise<number> {
+    try {
+      return await prisma.notification.count({
+        where: {
+          userId,
+          readReceipt: false,
+        },
+      });
+    } catch (error) {
+      logger.error('Failed to get unread count', {
+        userId,
+        error: error instanceof Error ? error.message : 'Unknown error',
+      });
+      throw error;
+    }
+  }
+
+  async findUserNotifications(
+    userId: string,
+    options: { limit?: number; offset?: number } = {}
+  ): Promise<Notification[]> {
+    const { limit = 20, offset = 0 } = options;
+
+    try {
+      return await prisma.notification.findMany({
+        where: { userId },
+        include: {
+          deliveryRecords: true,
+          template: true,
+        },
+        orderBy: { createdAt: 'desc' },
+        take: limit,
+        skip: offset,
+      });
+    } catch (error) {
+      logger.error('Failed to find user notifications', {
+        userId,
+        error: error instanceof Error ? error.message : 'Unknown error',
+      });
+      throw error;
+    }
+  }
+
+  async countUserNotifications(userId: string): Promise<number> {
+    try {
+      return await prisma.notification.count({
+        where: { userId },
+      });
+    } catch (error) {
+      logger.error('Failed to count user notifications', {
+        userId,
+        error: error instanceof Error ? error.message : 'Unknown error',
+      });
+      throw error;
+    }
+  }
 }
 
 export const notificationRepository = new NotificationRepository();

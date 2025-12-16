@@ -5,6 +5,7 @@ import { connectDatabase, disconnectDatabase } from './config/database';
 import { redisClient } from './config/redis';
 import { kafkaClient } from './config/kafka';
 import { config } from './config/env';
+import { initializeWebSocket } from './websocket/gateway';
 
 export class AppServer {
   private server: Server | null = null;
@@ -29,6 +30,10 @@ export class AppServer {
           port,
         });
       });
+
+      // Initialize WebSocket server
+      initializeWebSocket(this.server);
+      logger.info('WebSocket server initialized');
 
       this.setupGracefulShutdown();
 
