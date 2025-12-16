@@ -79,6 +79,17 @@ const envSchema = z.object({
   EMAIL_PROVIDER: z.string().default('sendgrid'),
   EMAIL_PROVIDER_API_KEY: z.string().optional(),
   EMAIL_FROM: z.string().email().default('notifications@wasaacity.com'),
+  EMAIL_FROM_NAME: z.string().optional(),
+
+  // Brevo (formerly Sendinblue) Configuration
+  BREVO_API_KEY: z.string().optional(),
+  BREVO_FROM_EMAIL: z.string().email().optional(),
+
+  // Mailgun Configuration
+  MAILGUN_API_KEY: z.string().optional(),
+  MAILGUN_DOMAIN: z.string().optional(),
+  MAILGUN_FROM_EMAIL: z.string().email().optional(),
+  MAILGUN_BASE_URL: z.string().optional(),
 
   PUSH_PROVIDER: z.string().default('fcm'),
   PUSH_PROVIDER_API_KEY: z.string().optional(),
