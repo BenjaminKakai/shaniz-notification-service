@@ -67,6 +67,14 @@ const envSchema = z.object({
   SMS_PROVIDER: z.string().default('twilio'),
   SMS_PROVIDER_API_KEY: z.string().optional(),
   SMS_PROVIDER_API_SECRET: z.string().optional(),
+  SMS_PROVIDER_PHONE_NUMBER: z.string().optional(),
+
+  // Bonga SMS Configuration
+  BONGA_SMS_URL: z.string().optional(),
+  BONGA_CLIENT_ID: z.string().optional(),
+  BONGA_API_KEY: z.string().optional(),
+  BONGA_API_SECRET: z.string().optional(),
+  BONGA_SERVICE_ID: z.string().optional(),
 
   EMAIL_PROVIDER: z.string().default('sendgrid'),
   EMAIL_PROVIDER_API_KEY: z.string().optional(),
