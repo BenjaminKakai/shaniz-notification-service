@@ -50,6 +50,22 @@ export class NotificationService {
 
       this.logger.info('Notification created successfully', { notificationId });
 
+      // Trigger async delivery if not scheduled for later
+      if (!data.scheduledAt || data.scheduledAt <= new Date()) {
+        setImmediate(async () => {
+          try {
+            // Import here to avoid circular dependency
+            const { deliveryService } = await import('./delivery.service');
+            await deliveryService.deliverNotification(notificationId);
+          } catch (error) {
+            this.logger.error('Failed to trigger delivery', {
+              error: error instanceof Error ? error.message : 'Unknown error',
+              notificationId,
+            });
+          }
+        });
+      }
+
       return { notificationId };
     } catch (error) {
       this.logger.error('Failed to create notification', {

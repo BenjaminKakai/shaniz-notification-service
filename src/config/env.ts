@@ -98,6 +98,7 @@ const envSchema = z.object({
   PUSH_PROVIDER: z.string().default('fcm'),
   PUSH_PROVIDER_API_KEY: z.string().optional(),
   PUSH_PROVIDER_SERVER_KEY: z.string().optional(),
+  PUSH_PROVIDER_SENDER_ID: z.string().optional(),
 
   // Encryption
   ENCRYPTION_KEY_V1: z.string().optional(),
