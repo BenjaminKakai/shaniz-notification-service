@@ -7,6 +7,7 @@ import { kafkaClient } from './config/kafka';
 import { config } from './config/env';
 import { initializeWebSocket } from './websocket/gateway';
 import { birthdayScheduler } from './schedulers/birthday-scheduler';
+import { notificationIntentConsumer } from './kafka/consumers/notification-intent-consumer';
 
 export class AppServer {
   private server: Server | null = null;
@@ -22,6 +23,10 @@ export class AppServer {
 
       if (config.KAFKA_ENABLED) {
         logger.info('Kafka is enabled, initializing...');
+
+        // Start Kafka consumer for notification intents and events
+        await notificationIntentConsumer.start();
+        logger.info('Kafka notification intent consumer started');
       }
 
       const port = config.PORT;
@@ -67,6 +72,11 @@ export class AppServer {
           try {
             birthdayScheduler.stop();
             logger.info('Birthday scheduler stopped');
+
+            if (config.KAFKA_ENABLED) {
+              await notificationIntentConsumer.stop();
+              logger.info('Kafka consumer stopped');
+            }
 
             await kafkaClient.disconnect();
             logger.info('Kafka disconnected');

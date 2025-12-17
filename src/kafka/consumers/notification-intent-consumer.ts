@@ -1,4 +1,5 @@
-import { kafkaClient, KafkaTopics } from '../../config/kafka';
+import { kafkaClient } from '../../config/kafka';
+import { config } from '../../config/env';
 import { Logger } from '../../config/logger';
 import { notificationService } from '../../services/notification-service';
 import { NotificationIntent } from '../../types';
@@ -20,21 +21,42 @@ export class NotificationIntentConsumer {
     }
 
     try {
-      const consumer = await kafkaClient.createConsumer('notification-intent-group');
+      this.logger.info('Starting Kafka consumer', {
+        topic: config.KAFKA_TOPIC,
+        groupId: config.KAFKA_GROUP_ID,
+      });
+
+      const consumer = await kafkaClient.createConsumer(config.KAFKA_GROUP_ID);
 
       await consumer.subscribe({
-        topic: KafkaTopics.NOTIFICATION_INTENT,
+        topic: config.KAFKA_TOPIC,
         fromBeginning: false,
+      });
+
+      this.logger.info('Subscribed to Kafka topic', {
+        topic: config.KAFKA_TOPIC,
       });
 
       await consumer.run({
         eachMessage: async ({ topic, partition, message }) => {
+          this.logger.info('Received Kafka message', {
+            topic,
+            partition,
+            offset: message.offset,
+          });
+
           try {
             if (!message.value) {
+              this.logger.warn('Message has no value', { topic, partition });
               return;
             }
 
             const payload = JSON.parse(message.value.toString());
+
+            this.logger.info('Parsed message payload', {
+              hasEvent: !!payload.event,
+              eventType: payload.event,
+            });
 
             // Check if this is a Kafka event with event type
             if (this.isKafkaEvent(payload)) {

@@ -3,9 +3,12 @@ import { SmsProviderFactory } from '../providers/factories/sms-provider.factory'
 import { PushProviderFactory } from '../providers/factories/push-provider.factory';
 import { stateManager } from '../modules/state/state-manager';
 import { notificationRepository } from '../repositories/notification-repository';
+import { templateEngine } from '../modules/template/template-engine';
 import { Logger } from '../config/logger';
 import { SmsMessage } from '../providers/interfaces/sms-provider.interface';
 import { PushMessage } from '../providers/interfaces/push-provider.interface';
+import config from '../config/env';
+import axios from 'axios';
 
 export class DeliveryService {
   private logger: Logger;
@@ -81,8 +84,69 @@ export class DeliveryService {
     try {
       const smsProvider = SmsProviderFactory.getProvider();
 
-      const phoneNumber = payload.phone || payload.phoneNumber || payload.to;
-      const message = payload.message || payload.body || payload.smsBody;
+      // Get notification from database to get userId and type
+      const notification = await notificationRepository.findByNotificationId(notificationId);
+      if (!notification) {
+        throw new Error('Notification not found');
+      }
+
+      // Check if phone number and message are already in payload (direct SMS)
+      let phoneNumber = payload.phone || payload.phoneNumber || payload.to;
+      let message = payload.message || payload.body || payload.smsBody;
+
+      // If no phone number, fetch from user service
+      if (!phoneNumber) {
+        if (!notification.userId) {
+          throw new Error('Cannot send SMS: no userId and no phone number in payload');
+        }
+
+        try {
+          const userResponse = await axios.get(`${config.USER_SERVICE_URL}/users/${notification.userId}`, {
+            headers: {
+              'Content-Type': 'application/json',
+              ...(config.API_KEY && { 'X-API-Key': config.API_KEY }),
+            },
+            timeout: 5000,
+          });
+
+          phoneNumber = userResponse.data.phone || userResponse.data.phoneNumber;
+
+          if (!phoneNumber) {
+            throw new Error('User has no phone number');
+          }
+        } catch (error) {
+          this.logger.error('Failed to fetch user phone number', {
+            userId: notification.userId,
+            error: error instanceof Error ? error.message : 'Unknown error',
+          });
+          throw new Error('Failed to fetch user phone number');
+        }
+      }
+
+      // If no message, render from template
+      if (!message) {
+        try {
+          const messages = await templateEngine.renderForChannels(
+            notification.type,
+            [ChannelType.SMS],
+            notification.payload as Record<string, unknown>
+          );
+
+          const smsMessage = messages.find((m) => m.channel === ChannelType.SMS);
+          if (!smsMessage || !smsMessage.content.sms?.body) {
+            throw new Error('No SMS template found or template has no body');
+          }
+
+          message = smsMessage.content.sms.body;
+        } catch (error) {
+          this.logger.error('Failed to render SMS template', {
+            notificationId,
+            type: notification.type,
+            error: error instanceof Error ? error.message : 'Unknown error',
+          });
+          throw new Error('Failed to render SMS template');
+        }
+      }
 
       if (!phoneNumber || !message) {
         throw new Error('Missing required SMS fields: phoneNumber and message');

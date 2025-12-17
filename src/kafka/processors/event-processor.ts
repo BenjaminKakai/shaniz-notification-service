@@ -99,7 +99,12 @@ export class KafkaEventProcessor {
       type: NotificationType.SECURITY,
       userId: data.user_id,
       priority: NotificationPriority.CRITICAL,
-      payload: data.payload,
+      payload: {
+        ...data.payload,
+        // Include phone from data level if not in payload
+        phone: data.payload?.phone || data.user_phone,
+        email: data.payload?.email || data.user_email,
+      },
       channels: [ChannelType.SMS],
       metadata: { origin_service: data.origin_service || 'auth-service' },
     });
@@ -110,7 +115,12 @@ export class KafkaEventProcessor {
       type: NotificationType.SECURITY,
       userId: data.user_id,
       priority: NotificationPriority.HIGH,
-      payload: data.payload,
+      payload: {
+        ...data.payload,
+        // Include phone from data level if not in payload
+        phone: data.payload?.phone || data.user_phone,
+        email: data.payload?.email || data.user_email,
+      },
       channels: [ChannelType.SMS],
       metadata: { origin_service: data.origin_service || 'auth-service' },
     });
@@ -121,7 +131,11 @@ export class KafkaEventProcessor {
       type: NotificationType.SECURITY,
       userId: data.user_id,
       priority: NotificationPriority.CRITICAL,
-      payload: data.payload,
+      payload: {
+        ...data.payload,
+        // Include email from data level if not in payload
+        email: data.payload?.email || data.user_email,
+      },
       channels: [ChannelType.EMAIL],
       metadata: { origin_service: data.origin_service || 'auth-service' },
     });
@@ -143,7 +157,11 @@ export class KafkaEventProcessor {
       type: NotificationType.SECURITY,
       userId: data.user_id,
       priority: NotificationPriority.HIGH,
-      payload: data.payload,
+      payload: {
+        ...data.payload,
+        // Include email from data level if not in payload
+        email: data.payload?.email || data.user_email,
+      },
       channels: [ChannelType.EMAIL],
       metadata: { origin_service: data.origin_service || 'auth-service' },
     });
@@ -154,7 +172,12 @@ export class KafkaEventProcessor {
       type: NotificationType.ALERT,
       userId: data.user_id,
       priority: NotificationPriority.CRITICAL,
-      payload: data.payload,
+      payload: {
+        ...data.payload,
+        // Include phone and email from data level if not in payload
+        phone: data.payload?.phone || data.user_phone,
+        email: data.payload?.email || data.user_email,
+      },
       channels: [ChannelType.SMS, ChannelType.EMAIL],
       metadata: { origin_service: data.origin_service || 'auth-service' },
     });
@@ -239,7 +262,11 @@ export class KafkaEventProcessor {
       type: NotificationType.TRANSACTION,
       userId: data.user_id,
       priority: NotificationPriority.MEDIUM,
-      payload: data.payload,
+      payload: {
+        ...data.payload,
+        // Include email from data level if not in payload
+        email: data.payload?.email || data.user_email,
+      },
       channels: [ChannelType.PUSH, ChannelType.IN_APP, ChannelType.EMAIL],
       metadata: { origin_service: data.origin_service || 'donation-service' },
     });
@@ -262,7 +289,11 @@ export class KafkaEventProcessor {
       type: NotificationType.ANNOUNCEMENT,
       userId: data.user_id,
       priority: NotificationPriority.MEDIUM,
-      payload: data.payload,
+      payload: {
+        ...data.payload,
+        // Include email from data level if not in payload
+        email: data.payload?.email || data.user_email,
+      },
       channels: [ChannelType.EMAIL],
       metadata: { origin_service: data.origin_service || 'system', scope: 'system' },
     });
@@ -273,7 +304,11 @@ export class KafkaEventProcessor {
       type: NotificationType.ALERT,
       userId: data.user_id,
       priority: NotificationPriority.HIGH,
-      payload: data.payload,
+      payload: {
+        ...data.payload,
+        // Include email from data level if not in payload
+        email: data.payload?.email || data.user_email,
+      },
       channels: [ChannelType.EMAIL, ChannelType.PUSH],
       metadata: { origin_service: data.origin_service || 'support-service' },
     });
@@ -285,7 +320,11 @@ export class KafkaEventProcessor {
       type: NotificationType.ALERT,
       userId: data.user_id,
       priority: NotificationPriority.HIGH,
-      payload: data.payload,
+      payload: {
+        ...data.payload,
+        // Include email from data level if not in payload
+        email: data.payload?.email || data.user_email,
+      },
       channels: [ChannelType.EMAIL],
       metadata: { origin_service: data.origin_service || 'campaign-service', scope: 'system' },
     });
@@ -296,7 +335,11 @@ export class KafkaEventProcessor {
       type: NotificationType.ALERT,
       userId: data.user_id,
       priority: NotificationPriority.MEDIUM,
-      payload: data.payload,
+      payload: {
+        ...data.payload,
+        // Include email from data level if not in payload
+        email: data.payload?.email || data.user_email,
+      },
       channels: [ChannelType.PUSH, ChannelType.IN_APP, ChannelType.EMAIL],
       metadata: { origin_service: data.origin_service || 'campaign-service', type: 'campaign' },
     });
@@ -307,7 +350,11 @@ export class KafkaEventProcessor {
       type: NotificationType.ALERT,
       userId: data.user_id,
       priority: NotificationPriority.MEDIUM,
-      payload: data.payload,
+      payload: {
+        ...data.payload,
+        // Include email from data level if not in payload
+        email: data.payload?.email || data.user_email,
+      },
       channels: [ChannelType.PUSH, ChannelType.EMAIL],
       metadata: { origin_service: data.origin_service || 'campaign-service', type: 'campaign' },
     });
@@ -342,7 +389,11 @@ export class KafkaEventProcessor {
       type: NotificationType.ALERT,
       userId: data.user_id,
       priority: NotificationPriority.HIGH,
-      payload: data.payload,
+      payload: {
+        ...data.payload,
+        // Include email from data level if not in payload
+        email: data.payload?.email || data.user_email,
+      },
       channels: [ChannelType.EMAIL, ChannelType.PUSH, ChannelType.IN_APP],
       metadata: { origin_service: data.origin_service || 'moderation-service', scope: 'system', type: 'moderation' },
     });
@@ -388,7 +439,12 @@ export class KafkaEventProcessor {
       type: NotificationType.SOCIAL,
       userId: data.user_id,
       priority: NotificationPriority.MEDIUM,
-      payload: data.payload,
+      payload: {
+        ...data.payload,
+        // Include phone and email from data level if not in payload
+        phone: data.payload?.phone || data.user_phone,
+        email: data.payload?.email || data.user_email,
+      },
       channels: [ChannelType.EMAIL, ChannelType.SMS],
       metadata: { origin_service: data.origin_service },
     });
@@ -399,7 +455,12 @@ export class KafkaEventProcessor {
       type: NotificationType.ALERT,
       userId: data.user_id,
       priority: NotificationPriority.MEDIUM,
-      payload: data.payload,
+      payload: {
+        ...data.payload,
+        // Include phone and email from data level if not in payload
+        phone: data.payload?.phone || data.user_phone,
+        email: data.payload?.email || data.user_email,
+      },
       channels: [ChannelType.PUSH, ChannelType.EMAIL],
       metadata: { origin_service: data.origin_service },
     });
@@ -410,7 +471,12 @@ export class KafkaEventProcessor {
       type: NotificationType.TRANSACTION,
       userId: data.user_id,
       priority: NotificationPriority.HIGH,
-      payload: data.payload,
+      payload: {
+        ...data.payload,
+        // Include phone and email from data level if not in payload
+        phone: data.payload?.phone || data.user_phone,
+        email: data.payload?.email || data.user_email,
+      },
       channels: [ChannelType.EMAIL, ChannelType.SMS],
       metadata: { origin_service: data.origin_service || 'wallet-service' },
     });
