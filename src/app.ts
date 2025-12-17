@@ -12,6 +12,8 @@ import notificationRoutes from './routes/notification-routes';
 import broadcastRoutes from './routes/broadcast.routes';
 import userPreferenceRoutes from './routes/user-preference.routes';
 import cacheRoutes from './routes/cache.routes';
+import birthdayRoutes from './routes/birthday.routes';
+import templateRoutes from './routes/template.routes';
 
 export function createApp(): Express {
   const app = express();
@@ -41,7 +43,9 @@ export function createApp(): Express {
   app.use('/api/v1/notifications', notificationRoutes);
   app.use('/api/v1/broadcasts', broadcastRoutes);
   app.use('/api/v1/preferences', userPreferenceRoutes);
+  app.use('/api/v1/templates', templateRoutes);
   app.use('/api/v1/cache', cacheRoutes);
+  app.use('/api/v1/birthday', birthdayRoutes);
 
   app.get('/', (_req, res) => {
     res.json({
@@ -57,7 +61,9 @@ export function createApp(): Express {
         notifications: '/api/v1/notifications',
         broadcasts: '/api/v1/broadcasts',
         preferences: '/api/v1/preferences',
+        templates: '/api/v1/templates',
         cache: '/api/v1/cache',
+        birthday: '/api/v1/birthday',
       },
     });
   });

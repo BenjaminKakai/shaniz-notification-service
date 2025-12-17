@@ -6,6 +6,7 @@ import { redisClient } from './config/redis';
 import { kafkaClient } from './config/kafka';
 import { config } from './config/env';
 import { initializeWebSocket } from './websocket/gateway';
+import { birthdayScheduler } from './schedulers/birthday-scheduler';
 
 export class AppServer {
   private server: Server | null = null;
@@ -35,6 +36,10 @@ export class AppServer {
       initializeWebSocket(this.server);
       logger.info('WebSocket server initialized');
 
+      // Start birthday notification scheduler
+      birthdayScheduler.start();
+      logger.info('Birthday notification scheduler started');
+
       this.setupGracefulShutdown();
 
       return this.server;
@@ -60,6 +65,9 @@ export class AppServer {
           logger.info('HTTP server closed');
 
           try {
+            birthdayScheduler.stop();
+            logger.info('Birthday scheduler stopped');
+
             await kafkaClient.disconnect();
             logger.info('Kafka disconnected');
 

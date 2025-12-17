@@ -12,6 +12,12 @@ datasource db {
 
 // Notification Types Enum
 enum NotificationType {
+  SECURITY
+  ACCOUNT
+  TRANSACTION
+  SOCIAL
+  ALERT
+  ANNOUNCEMENT
   WALLET_CREDIT
   WALLET_DEBIT
   LIVE_STREAM_START
@@ -29,6 +35,7 @@ enum NotificationType {
 // Notification Priority Levels
 enum NotificationPriority {
   LOW
+  MEDIUM
   NORMAL
   HIGH
   CRITICAL

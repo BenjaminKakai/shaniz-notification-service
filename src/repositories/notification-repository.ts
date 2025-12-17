@@ -298,6 +298,118 @@ export class NotificationRepository {
       throw error;
     }
   }
+
+  async findAll(options: {
+    limit?: number;
+    offset?: number;
+    userId?: string;
+    status?: NotificationStatus;
+    type?: NotificationType;
+  } = {}): Promise<{ notifications: Notification[]; total: number }> {
+    const { limit = 20, offset = 0, userId, status, type } = options;
+
+    try {
+      const where: Prisma.NotificationWhereInput = {
+        ...(userId && { userId }),
+        ...(status && { status }),
+        ...(type && { type }),
+      };
+
+      const [notifications, total] = await Promise.all([
+        prisma.notification.findMany({
+          where,
+          include: {
+            deliveryRecords: true,
+            template: true,
+          },
+          orderBy: { createdAt: 'desc' },
+          take: limit,
+          skip: offset,
+        }),
+        prisma.notification.count({ where }),
+      ]);
+
+      return { notifications, total };
+    } catch (error) {
+      logger.error('Failed to find all notifications', {
+        error: error instanceof Error ? error.message : 'Unknown error',
+      });
+      throw error;
+    }
+  }
+
+  async deleteById(id: string): Promise<void> {
+    try {
+      await prisma.notification.delete({
+        where: { id },
+      });
+    } catch (error) {
+      logger.error('Failed to delete notification by ID', {
+        id,
+        error: error instanceof Error ? error.message : 'Unknown error',
+      });
+      throw error;
+    }
+  }
+
+  async findDeliveries(options: {
+    limit?: number;
+    offset?: number;
+    status?: string;
+  } = {}): Promise<{ deliveries: any[]; total: number }> {
+    const { limit = 20, offset = 0, status } = options;
+
+    try {
+      const where: any = {
+        ...(status && { status }),
+      };
+
+      const [deliveries, total] = await Promise.all([
+        prisma.channelDeliveryRecord.findMany({
+          where,
+          include: {
+            notification: {
+              select: {
+                id: true,
+                notificationId: true,
+                type: true,
+                userId: true,
+                createdAt: true,
+              },
+            },
+          },
+          orderBy: { createdAt: 'desc' },
+          take: limit,
+          skip: offset,
+        }),
+        prisma.channelDeliveryRecord.count({ where }),
+      ]);
+
+      return { deliveries, total };
+    } catch (error) {
+      logger.error('Failed to find deliveries', {
+        error: error instanceof Error ? error.message : 'Unknown error',
+      });
+      throw error;
+    }
+  }
+
+  async findDeliveryById(id: string): Promise<any | null> {
+    try {
+      return await prisma.channelDeliveryRecord.findUnique({
+        where: { id },
+        include: {
+          notification: true,
+        },
+      });
+    } catch (error) {
+      logger.error('Failed to find delivery by ID', {
+        id,
+        error: error instanceof Error ? error.message : 'Unknown error',
+      });
+      throw error;
+    }
+  }
 }
 
 export const notificationRepository = new NotificationRepository();

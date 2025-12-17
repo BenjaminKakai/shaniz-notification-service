@@ -241,3 +241,5 @@ export interface EventMetadata {
   source: string;
   version: string;
 }
+
+export * from './kafka-events';

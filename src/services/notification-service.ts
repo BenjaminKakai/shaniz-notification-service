@@ -92,6 +92,63 @@ export class NotificationService {
     }
   }
 
+  async getAllNotifications(options: {
+    limit?: number;
+    offset?: number;
+    userId?: string;
+    status?: NotificationStatus;
+    type?: NotificationType;
+  } = {}): Promise<{ notifications: unknown[]; total: number }> {
+    try {
+      return await notificationRepository.findAll(options);
+    } catch (error) {
+      this.logger.error('Failed to get all notifications', {
+        error: error instanceof Error ? error.message : 'Unknown error',
+      });
+      throw error;
+    }
+  }
+
+  async deleteNotification(id: string): Promise<void> {
+    try {
+      await notificationRepository.deleteById(id);
+      this.logger.info('Notification deleted successfully', { id });
+    } catch (error) {
+      this.logger.error('Failed to delete notification', {
+        error: error instanceof Error ? error.message : 'Unknown error',
+        id,
+      });
+      throw error;
+    }
+  }
+
+  async getDeliveries(options: {
+    limit?: number;
+    offset?: number;
+    status?: string;
+  } = {}): Promise<{ deliveries: unknown[]; total: number }> {
+    try {
+      return await notificationRepository.findDeliveries(options);
+    } catch (error) {
+      this.logger.error('Failed to get deliveries', {
+        error: error instanceof Error ? error.message : 'Unknown error',
+      });
+      throw error;
+    }
+  }
+
+  async getDeliveryById(id: string): Promise<unknown> {
+    try {
+      return await notificationRepository.findDeliveryById(id);
+    } catch (error) {
+      this.logger.error('Failed to get delivery', {
+        error: error instanceof Error ? error.message : 'Unknown error',
+        id,
+      });
+      throw error;
+    }
+  }
+
   async processNotification(notificationId: string): Promise<void> {
     try {
       const notification = await notificationRepository.findByNotificationId(notificationId);

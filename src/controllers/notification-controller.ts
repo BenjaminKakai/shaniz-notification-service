@@ -88,6 +88,111 @@ export class NotificationController {
       next(error);
     }
   }
+
+  async getAll(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const validation = notificationQuerySchema.safeParse(req.query);
+      if (!validation.success) {
+        throw new ValidationError(validation.error.message);
+      }
+
+      const { page = 1, pageSize = 10, user_id, status, type } = req.query as any;
+
+      const queryData = {
+        limit: parseInt(pageSize),
+        offset: (parseInt(page) - 1) * parseInt(pageSize),
+        ...(user_id && { userId: user_id as string }),
+        ...(status && { status: status as any }),
+        ...(type && { type: type as any }),
+      };
+
+      const result = await notificationService.getAllNotifications(queryData);
+
+      res.status(200).json({
+        success: true,
+        data: result.notifications,
+        pagination: {
+          total: result.total,
+          page: parseInt(page),
+          pageSize: parseInt(pageSize),
+          totalPages: Math.ceil(result.total / parseInt(pageSize)),
+        },
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  async delete(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const id = req.params.id;
+      if (!id) {
+        throw new ValidationError('Notification ID is required');
+      }
+
+      await notificationService.deleteNotification(id);
+
+      res.status(200).json({
+        success: true,
+        message: 'Notification deleted successfully',
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  async getDeliveries(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const { page = 1, pageSize = 10, status } = req.query as any;
+
+      const queryData = {
+        limit: parseInt(pageSize),
+        offset: (parseInt(page) - 1) * parseInt(pageSize),
+        ...(status && { status: status as any }),
+      };
+
+      const result = await notificationService.getDeliveries(queryData);
+
+      res.status(200).json({
+        success: true,
+        data: result.deliveries,
+        pagination: {
+          total: result.total,
+          page: parseInt(page),
+          pageSize: parseInt(pageSize),
+          totalPages: Math.ceil(result.total / parseInt(pageSize)),
+        },
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  async getDeliveryById(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const id = req.params.id;
+      if (!id) {
+        throw new ValidationError('Delivery ID is required');
+      }
+
+      const delivery = await notificationService.getDeliveryById(id);
+
+      if (!delivery) {
+        res.status(404).json({
+          success: false,
+          error: 'Delivery record not found',
+        });
+        return;
+      }
+
+      res.status(200).json({
+        success: true,
+        data: delivery,
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
 }
 
 export const notificationController = new NotificationController();

@@ -44,6 +44,8 @@ const envSchema = z.object({
 
   // User Service
   USER_SERVICE_URL: z.string().url(),
+  CONTACT_SERVICE_URL: z.string().url().optional(),
+  PROFILE_SERVICE_URL: z.string().url().optional(),
 
   // WebSocket
   WHITELISTED_DOMAINS: z.string().optional(),
