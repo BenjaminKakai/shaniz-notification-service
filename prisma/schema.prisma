@@ -201,7 +201,8 @@ model ChannelDeliveryRecord {
 // Template Model
 model Template {
   id              String           @id @default(uuid())
-  name            String
+  name            String           @unique
+  code            String?          @unique  // Template code for easy lookup (e.g., SMS_OTP, FRIEND_REQUEST)
   type            NotificationType
   version         Int              @default(1)
 

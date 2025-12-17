@@ -41,4 +41,5 @@ coverage/
 # Temporary files
 tmp/
 temp/
- wsns/
+wsns/
+postman/

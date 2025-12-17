@@ -38,7 +38,9 @@ const envSchema = z.object({
   KAFKA_ALERTS_TOPIC: z.string().default('NOTIFICATION_ALERTS'),
 
   // Authentication
-  API_KEY: z.string(),
+  // API_KEY is optional since we use pass-through authentication
+  // It's kept for backward compatibility and internal use (e.g., Kafka)
+  API_KEY: z.string().optional(),
   JWT_SECRET: z.string(),
   JWT_EXPIRY: z.string().default('1h'),
 

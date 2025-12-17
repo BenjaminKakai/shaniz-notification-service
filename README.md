@@ -90,12 +90,15 @@ KAFKA_BROKERS=138.68.190.213:9092
 KAFKA_CLIENT_ID=wasaa-notification-service
 
 # Authentication
-API_KEY=your-api-key
+# Note: API_KEY is not used for request validation (pass-through model)
+API_KEY=dev-api-key-12345
 JWT_SECRET=your-jwt-secret
 
-# User Service
+# User Service (required for authentication)
 USER_SERVICE_URL=http://138.68.190.213:3010
 ```
+
+**Authentication Model:** This service uses a **pass-through authentication** approach. All requests must include both `Authorization: Bearer <token>` and `x-api-key: <key>` headers. These are forwarded to the user service for validation, allowing for dynamic API key changes without service reconfiguration. See [docs/AUTH_PASSTHROUGH.md](docs/AUTH_PASSTHROUGH.md) for details.
 
 ### 3. Database Setup
 

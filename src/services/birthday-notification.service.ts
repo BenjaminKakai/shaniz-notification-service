@@ -241,12 +241,18 @@ export class BirthdayNotificationService {
 
       const url = `${config.CONTACT_SERVICE_URL}/api/birthdays/upcoming?days=${days}`;
 
+      const headers: Record<string, string> = {
+        'Content-Type': 'application/json',
+      };
+
+      // Add API key if available
+      if (config.API_KEY) {
+        headers['X-API-Key'] = config.API_KEY;
+      }
+
       const response = await fetch(url, {
         method: 'GET',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-API-Key': config.API_KEY,
-        },
+        headers,
       });
 
       if (!response.ok) {
