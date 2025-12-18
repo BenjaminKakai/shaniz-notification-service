@@ -32,10 +32,7 @@ COPY package.json package-lock.json tsconfig.json ./
 COPY prisma ./prisma
 COPY src ./src
 
-# Set Prisma to use OpenSSL 3.x binary
-ENV PRISMA_CLI_BINARY_TARGETS="linux-musl-openssl-3.0.x"
-
-# Generate Prisma Client for OpenSSL 3.x
+# Generate Prisma Client with auto-detection of architecture
 RUN npx prisma generate
 
 # Build TypeScript application

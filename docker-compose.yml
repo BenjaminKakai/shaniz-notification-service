@@ -47,7 +47,7 @@ services:
       redis:
         condition: service_healthy
     volumes:
-      - ./logs:/app/logs
+      - logs_data:/app/logs
     restart: unless-stopped
     networks:
       - wasaa-network
@@ -72,4 +72,6 @@ volumes:
   postgres_data:
     driver: local
   redis_data:
+    driver: local
+  logs_data:
     driver: local
