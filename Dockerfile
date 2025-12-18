@@ -49,9 +49,6 @@ FROM node:18-alpine3.19
 # Set NODE_ENV to production
 ENV NODE_ENV=production
 
-# Force Prisma to use OpenSSL 3.x engine
-ENV PRISMA_QUERY_ENGINE_LIBRARY=/app/node_modules/.prisma/client/libquery_engine-linux-musl-arm64-openssl-3.0.x.so.node
-
 WORKDIR /app
 
 # Install runtime dependencies
