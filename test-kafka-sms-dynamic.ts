@@ -50,8 +50,8 @@ async function sendSmsOtpViaKafka() {
     });
 
     console.log('✅ Event published successfully!');
-    console.log(`Partition: ${result[0].partition}`);
-    console.log(`Offset: ${result[0].baseOffset}`);
+    console.log(`Partition: ${result[0]?.partition}`);
+    console.log(`Offset: ${result[0]?.baseOffset}`);
     console.log('\n📱 SMS should be delivered to: 254718573435');
     console.log(`💬 Message will contain OTP: ${otp}`);
     console.log('\n💡 Check the logs with:');

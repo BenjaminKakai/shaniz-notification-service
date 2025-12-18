@@ -43,3 +43,9 @@ tmp/
 temp/
 wsns/
 postman/
+
+
+test-sms-combined.ts
+test-kafka-sms-dynamic.ts
+test-bonga-direct.ts
+test-api-sms-with-token.ts
