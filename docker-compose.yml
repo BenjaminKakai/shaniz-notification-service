@@ -1,7 +1,7 @@
 services:
   postgres:
     image: postgres:15-alpine
-    container_name: wasaa-notification-service-postgres
+    container_name: wasaa-notification-postgres
     env_file:
       - .env
     ports:
@@ -18,7 +18,7 @@ services:
 
   redis:
     image: redis:7-alpine
-    container_name: wasaa-notification-service-redis
+    container_name: wasaa-notification-redis
     ports:
       - '6402:6379'
     command: redis-server --appendonly yes
@@ -36,7 +36,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    container_name: wasaa-notification-service
+    container_name: wasaa-notification-service-app
     env_file:
       - .env
     ports:
