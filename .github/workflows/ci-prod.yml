@@ -14,7 +14,7 @@ permissions:
 env:
   ENV: production
   ECR_REGISTRY: ${{ secrets.AWS_ACCOUNT_ID }}.dkr.ecr.${{ secrets.AWS_REGION }}.amazonaws.com
-  REPO_NAME: wasaa-notification-service
+  REPO_NAME: wasaa-notification-service-new
   NODE_ENV: production
 
 jobs:
@@ -205,7 +205,7 @@ jobs:
     uses: web-masters-ke/wasaa-ci-shared-workflows/.github/workflows/update-helm-values.yaml@main
     with:
       helm_repo: web-masters-ke/wasaa-chat-helm-charts
-      chart_path: wasaa-notification-service
+      chart_path: wasaa-notification-service-new
       version_tag: ${{ needs.build-and-push.outputs.version_tag }}
     secrets:
       HELM_TOKEN: ${{ secrets.HELM_CHARTS_PAT }}
